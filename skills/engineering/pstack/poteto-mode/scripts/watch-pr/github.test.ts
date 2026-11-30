@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import {
   ChecksUnavailable,
   WatcherQueryError,
@@ -230,7 +230,7 @@ describe("closed enum parsing", () => {
   });
 });
 
-it("builds unresolved threads from a parsed review-thread page", () => {
+it("annotates Bugbot threads with distinct review-pass counts", () => {
   const response = {
     data: {
       repository: {
@@ -244,11 +244,11 @@ it("builds unresolved threads from a parsed review-thread page", () => {
                 comments: {
                   nodes: [
                     {
-                      body: "please fix",
+                      body: "RUN_ID: run-1",
                       createdAt: "now",
                       path: "a.ts",
                       line: 1,
-                      author: { login: "someone" },
+                      author: { login: "bugbot" },
                     },
                   ],
                 },
@@ -259,11 +259,11 @@ it("builds unresolved threads from a parsed review-thread page", () => {
                 comments: {
                   nodes: [
                     {
-                      body: "also fix",
+                      body: "CURSOR_AUTOMATION_ID: run-2 severity high",
                       createdAt: "now",
                       path: null,
                       line: null,
-                      author: { login: "reviewer" },
+                      author: { login: "cursor" },
                     },
                   ],
                 },
@@ -274,11 +274,11 @@ it("builds unresolved threads from a parsed review-thread page", () => {
                 comments: {
                   nodes: [
                     {
-                      body: "done",
+                      body: "RUN_ID: run-3",
                       createdAt: "now",
                       path: null,
                       line: null,
-                      author: { login: "someone" },
+                      author: { login: "bugbot" },
                     },
                   ],
                 },
@@ -290,7 +290,9 @@ it("builds unresolved threads from a parsed review-thread page", () => {
     },
   };
   const threads = buildReviewThreads(parseReviewThreadPage(response).threads);
-  expect(threads.map((thread) => thread.id)).toEqual(["one", "two"]);
+  expect(threads).toHaveLength(2);
+  expect(threads.map((thread) => thread.isBugbot)).toEqual([true, true]);
+  expect(threads.map((thread) => thread.bugbotReviewPasses)).toEqual([3, 3]);
 });
 
 describe("review thread pagination", () => {
@@ -340,6 +342,28 @@ describe("review thread pagination", () => {
     });
     expect((await resolveReviewThreads(reader, context)).length).toBe(1);
     expect(reader.calls).toEqual(["reviewThreadPage:null"]);
+  });
+
+  it("counts Bugbot review passes across every page", async () => {
+    const bugbot = (id: string, runId: string) => ({
+      id,
+      firstComment: {
+        authorLogin: "bugbot",
+        body: `RUN_ID: ${runId}`,
+        path: "a.ts",
+        line: 1,
+        createdAt: "now",
+      },
+      resolved: false,
+    });
+    const reader = fakeReader({
+      threadPages: [
+        { threads: [bugbot("one", "run-1")], endCursor: "next" },
+        { threads: [bugbot("two", "run-2")], endCursor: null },
+      ],
+    });
+    const threads = await resolveReviewThreads(reader, context);
+    expect(threads.map((item) => item.bugbotReviewPasses)).toEqual([2, 2]);
   });
 
   it("drops resolved threads from later pages too", async () => {
@@ -448,12 +472,7 @@ describe("context and stack discovery", () => {
   it("requests and parses fork identity from gh before stack discovery", () => {
     const directory = mkdtempSync(join(tmpdir(), "watch-pr-fork-"));
     try {
-      // Windows needs a .cmd fake (CreateProcess cannot run a shebang script)
-      // and the native PATH delimiter; POSIX keeps the executable shell fake.
-      const win32 = process.platform === "win32";
-      writeFileSync(join(directory, win32 ? "gh.cmd" : "gh"), win32
-        ? '@echo off\r\necho %* | findstr /C:"number,headRefName,baseRefName,isCrossRepository" >nul\r\nif errorlevel 1 exit /b 2\r\necho [{"number":42,"headRefName":"feature","baseRefName":"main","isCrossRepository":true}]\r\n'
-        : `#!/bin/sh
+      writeFileSync(join(directory, "gh"), `#!/bin/sh
 case "$*" in
   *number,headRefName,baseRefName,isCrossRepository*) ;;
   *) exit 2 ;;
@@ -464,7 +483,7 @@ printf '%s\\n' '[{"number":42,"headRefName":"feature","baseRefName":"main","isCr
         console.log(JSON.stringify(await new GhGitHubReader().openPullRequests({ owner: "owner", repo: "repo" })));`;
       const child = spawnSync(process.execPath, ["-e", program], {
         encoding: "utf8", timeout: 2000,
-        env: { ...process.env, PATH: directory + delimiter + process.env.PATH },
+        env: { ...process.env, PATH: directory + ":" + process.env.PATH },
       });
       expect(child.error).toBeUndefined();
       expect(child.status).toBe(0);

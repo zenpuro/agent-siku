@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 ## Start
 
-Before launching anything, open a task list with one entry per phase: use your agent's task-list tool if it has one; otherwise keep the list in your reply and update it each phase.
+Open a task list with one entry per phase before launching anything.
 
 1. Frame
 2. Fan out
@@ -19,14 +19,14 @@ Before launching anything, open a task list with one entry per phase: use your a
 
 1. State the done predicate and the artifact or report the swarm must return.
 2. Choose the shape. Partition into slices, race N workers on identical briefs, or mix both. For a race or mixed shape, declare `first pass`, `rank all`, or `best-of` before spawning.
-3. Pick the worker model. If your agent can pick a model per subagent, give workers different tiers (strongest reasoning vs fast and cheap); otherwise run them all on the session model. For a model race, name each arm's model up front. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
+3. Pick the worker model per the Subagents section of the **poteto-mode** skill. Omit it when the spawn tool accepts none, so the workers run on the session model. For a model race, name each arm's model up front.
 4. Give each worker its own writable output when it writes. When workers verify or measure commits, each brief names the exact SHAs. A measurement brief also names the method (sample count, what one sample is, order). The worker records both in its result.
 
 ## Phase B: Fan out
 
-Spawn all N workers in one message as general-purpose subagents, each in an isolated git worktree, in the background if your agent supports it, on the step 3 model. Skip the worktree only when the worker needs access to something on the user's computer.
+Spawn all N workers in one batch, in the background when the harness offers it, each in its own worktree or sandbox so no two workers fight over a file. A worker that needs something on the user's own machine, such as a local service or a browser profile, runs in the main working tree instead, on a slice nothing else touches.
 
-When a worker must start from a non-default pushed branch, tell it which branch or commit to check out.
+When a worker must start from a non-default pushed branch, name that branch in its brief and have it check the branch out first.
 
 Every brief stands alone. Include the goal, scope, exact slice or race arm, how to verify, and what to report. Reports use `PASS`, `ISSUES`, or `BLOCKED` with evidence. A worker that can prove a defect reports `ISSUES` and lists every issue it can prove, not only the first.
 

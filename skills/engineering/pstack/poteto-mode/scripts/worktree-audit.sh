@@ -56,23 +56,26 @@ else
 fi
 
 # PR state by branch, fetched once as [{number, state, head}] with a lowercase
-# state via gh. Empty when gh cannot read this repo's PRs.
+# state. Origin when its CLI can read this repo's PRs, otherwise gh. Empty when
+# neither can.
 prs=$(mktemp)
-if raw=$(gh pr list --author "@me" --state all --limit 1000 \
+if command -v origin >/dev/null 2>&1 \
+	&& raw=$(origin pr list --author "@me" --state all --limit 1000 \
+		--json number,status,headRef 2>/dev/null); then
+	printf '%s' "$raw" | jq '[.[] | {number, state: .status, head: .headRef}]' > "$prs" 2>/dev/null
+elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
 	--json number,state,headRefName 2>/dev/null); then
 	printf '%s' "$raw" | jq '[.[] | {number, state: (.state | ascii_downcase), head: .headRefName}]' > "$prs" 2>/dev/null
 fi
 [ -s "$prs" ] || echo "[]" > "$prs"
 
-# Transcript dirs (layouts in ../transcripts.md): Claude Code keeps session
-# .jsonl in ~/.claude/projects/<slug> (every non-alphanumeric char becomes -);
-# pi keeps them in ~/.pi/agent/sessions/<slug> (/ \ : become -, dots kept,
-# wrapped in --). Either dir may be absent.
-claude_slug=$(printf '%s' "$main_wt" | sed 's/[^a-zA-Z0-9]/-/g')
-pi_slug="--$(printf '%s' "$main_wt" | sed 's#[/\\:]#-#g')--"
-transcript_dirs=()
-[ -d "$HOME/.claude/projects/$claude_slug" ] && transcript_dirs+=("$HOME/.claude/projects/$claude_slug")
-[ -d "$HOME/.pi/agent/sessions/$pi_slug" ] && transcript_dirs+=("$HOME/.pi/agent/sessions/$pi_slug")
+# Transcript dirs, one per harness. Claude Code keeps
+# ~/.claude/projects/<slug>/ and Pi keeps ~/.pi/agent/sessions/--<slug>--/, where
+# <slug> is the workspace path with its separators turned into "-". Set
+# TRANSCRIPT_DIRS to add your own, separated by spaces.
+slug=$(printf '%s' "$main_wt" | sed 's#^/##; s#[/.\\:]#-#g')
+transcripts="$HOME/.claude/projects/$slug"
+pi_transcripts="$HOME/.pi/agent/sessions/--$slug--"
 now=$(date +%s)
 
 echo "# base: $base"
@@ -112,12 +115,15 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 	# Most recent chat whose transcript operated in this worktree. Match path
 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
 	last="-"; last_ts=0
-	if [ ${#transcript_dirs[@]} -gt 0 ]; then
-		f=$(rg -l --null -g '*.jsonl' -e "${wt}/" -e "${wt}\"" "${transcript_dirs[@]}" 2>/dev/null \
-			| xargs -0 stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
-		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
+	for td in "$transcripts" "$pi_transcripts" ${TRANSCRIPT_DIRS:-}; do
+		[ -d "$td" ] || continue
+		f=$(rg -l -e "${wt}/" -e "${wt}\"" "$td" 2>/dev/null \
+			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
+		[ -n "$f" ] || continue
+		ts=$(echo "$f" | awk '{print $1}')
+		if [ "$ts" -gt "$last_ts" ] 2>/dev/null; then last_ts=$ts
 			last=$(fmt_day "$last_ts" 2>/dev/null); fi
-	fi
+	done
 	recent=$([ "$last_ts" -gt 0 ] 2>/dev/null && [ $(( (now - last_ts) / 86400 )) -le 4 ] && echo yes || echo no)
 
 	case "$dirty" in wip:*) bucket=hold-wip ;; *)

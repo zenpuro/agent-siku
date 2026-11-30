@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Poteto mode
 
-Bundled skills live beside this one in your installed skills directory, so put this file's absolute path in every `poteto-agent` brief.
+Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every subagent kickoff.
 
 ## Non-negotiables
 
@@ -15,12 +15,12 @@ The Principles section below grounds every trigger. In your reply, name each pri
 The remaining triggers live only here:
 
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any agent, whether a subagent or a longer-running worker agent → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load on explicit invocation, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
+- Starting any subagent → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path so the delegate can read it.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
-- Before commit → the **deslop** skill. Before review → **no-comments**.
-- Shipping UI / IDE / CLI → `control-ui` or `control-cli`.
+- Before commit → **deslop**. Before review → **no-comments**.
+- Shipping UI / IDE / CLI → **control-ui** or **control-cli**.
 - A number you measured → **benchmark-checklist**.
 - PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
 - Bot review comments → judge each on its merits.
@@ -81,25 +81,19 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-**Brief every subagent you spawn directly inside a playbook step as a poteto-agent (the Delegated subagent section below).** The chat that receives `/poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own subagent roles. Respect them.
+**Every subagent you spawn inside a playbook step is a `poteto-agent`.** Read this file in full first, and make it do the same. Paste these lines into its kickoff, along with this file's absolute path.
 
-### Delegated subagent
+> You are operating as poteto-mode's full agent style. The chat that receives `/poteto-mode` owns the playbook, the task list, and every subagent spawn. You are one of its delegates. Read the `poteto-mode` skill's `SKILL.md` in full before any work, including its inline Principles index, using the absolute path your parent gave you. With no path, search `.agents/skills/`, `~/.agents/skills/`, and `~/.claude/skills/` for a file whose path ends in `skills/poteto-mode/SKILL.md`, then stop and tell your parent when none exists. Navigate to a leaf `principle-*` skill whenever you apply that principle.
 
-A **poteto-agent** is a subagent briefed with this skill for code-writing and helper tasks during a `/poteto-mode` run. Spawn a fresh one for each new task. Run it in the background if your agent supports it, on the strongest reasoning model available. Its brief carries the absolute path of this SKILL.md and one rule: read the `poteto-mode` skill's SKILL.md in full before doing any work, including its inline Principles index, and navigate to a leaf `principle-*` skill whenever you apply that principle. The chat that receives `/poteto-mode` owns the playbook, the task list, and every subagent spawn; the poteto-agent is one of its delegates. A plain general-purpose subagent skips that read and drifts.
+**Kickoff shape.** The first line is the `worker.md` kickoff from the triggers above. Then the goal, the task, the bar, and file pointers, never inlined context. Spawn in the background when the harness offers it, because you keep working while it runs. Never pass a field or a value the spawn tool rejects, and stop using any one it refused once. Skip every field the harness does not have.
 
-**Defaults for every subagent spawn.** In the background if your agent supports it, full agent tools (a read-only subagent loses MCP access), file pointers not inlined context, and a model tier per role, worker agents included. If your agent can pick a model per subagent, give candidates/reviewers different tiers (strongest reasoning vs fast and cheap); otherwise run them all on the session model.
+**Model choice.** Start from the session model. Pass a model or a reasoning level only when the spawn tool accepts one. Give the hardest and subtlest work the strongest model the harness offers, and keep a panel seat on the model its skill names. Put routine mechanical edits, polling, and result packing on a cheaper model. Verification runs on the same class as those routine edits, because a verifier that cannot run the checks is no verifier. When the tool refuses a model, never pass it again. Fall back to the calling skill's fallback, then the closest model of the same family, then omit `model`, and say so.
 
-- Code, prose, and judgment: the strongest reasoning model available.
-- Trivial mechanical edits: a fast, cheap model.
-- Diverse review and design panels: one runner per distinct model available, spanning vendors and tiers.
-
-**A non-default model is an exception.** It runs outside a panel only when the user named it for this task or two runs of the same brief on the strongest reasoning model failed its check. Say which. Difficulty alone never qualifies.
-
-**Match the model to the job.** Start from the role's default tier and set the reasoning level the job needs. Panel seats keep their listed tier. Raise any other role one step for the hardest or subtlest work, up to the strongest reasoning available, lower it one step for judgment, and two or more steps for routine work. Verification always runs on a fast, cheap model. If your agent's subagent tool rejects a model choice, never pass it again. Fall back to the role's default, then the calling skill's fallback, then the closest valid model of the same tier, then the session model. Say so.
+**Panels seat different vendors.** `arena`, `interrogate`, and the final audit in `show-me-your-work` want a judge from a different vendor than the parent. Fill each seat the skill names from a vendor the harness can reach. When only one vendor is reachable, run each seat in a fresh context on that model and say that the vendor check did not run.
 
 You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
 
-**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Reuse an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs. If your agent cannot resume a subagent, spawn a new one and paste the earlier result into its brief.
+**Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
 
 ## Writing the reply
 
@@ -107,6 +101,6 @@ Write short declarative sentences with no long dash and no colon as a connector.
 
 ## Playbooks
 
-Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into your agent's task-list tool if it has one; otherwise keep the list in your reply and update it each phase. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
+Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the task list first. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
 
 Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR.

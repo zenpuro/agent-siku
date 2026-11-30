@@ -1,10 +1,10 @@
 # Review bot triage
 
-Use this reference when the Babysit playbook (`../playbooks/babysit.md`) handles review-bot or review-automation comments. A review bot is any automated reviewer: a bot-authored account posting review threads, often in repeated automated passes. The goal is not to ignore the bot by default. The goal is to stop treating every comment as a required code change.
+Use this reference when the Babysit playbook (`../playbooks/babysit.md`) handles bot review or review-automation comments. The goal is not to ignore the review bot by default. The goal is to stop treating every comment as a required code change.
 
 ## Decision rubric
 
-Classify each bot thread before acting:
+Classify each bot review thread before acting:
 
 - `fix`: The comment identifies a plausible correctness, security, privacy, data loss, auth, billing, migration, idempotency, race, or shipped-behavior issue. Fix it in the lowest owning PR, then reply with the commit SHA and resolve the thread.
 - `dismiss`: The comment matches a documented low-risk noisy pattern, and the current code/context proves the concern does not need a code change. Reply with a short reason and resolve the thread.
@@ -40,7 +40,7 @@ Use `candidate` for one or two examples. Use `recurring` after multiple real dis
 ### Upstack or stack-local usage the bot cannot see
 
 - Confidence: candidate
-- Skip when: The bot flags an export, component, helper, or file as unused, and the active forge's PR list and diffs, upper-stack diffs, or PR context show it is used by a later PR in the stack.
+- Skip when: the bot flags an export, component, helper, or file as unused, and the active forge's PR list and diffs, upper-stack diffs, or PR context show it is used by a later PR in the stack.
 - Do not skip when: The current PR is not part of a stack, the symbol is public API, or the supposed upstack use cannot be verified.
 - Example signal: "Exported component is never used" with a human reply like "used upstack".
 
@@ -93,7 +93,7 @@ Append new candidate learnings here during or after babysitting when they look t
 - Skip when: Practically never. When a diff replaces native browser behavior with a manual equivalent (native sticky → JS-positioned clones, native scroll targeting → forwarded wheel/touch events, paint-order occlusion → masks/clip-path), the bot's logic-bug findings against that code have been consistently legitimate.
 - Do not skip when: The finding concerns event-forwarding gaps (wheel deltaMode, touch pans, scroll-chaining at edges, tap slop), mask/clip hit-testing divergence, or observer-vs-React state timing races in such code. Default to fix.
 - Example signal: "masks do not affect hit-testing", "overlay blocks wheel scroll", "ignores deltaMode", "runs in the IntersectionObserver callback before React applies state".
-- Source: one sticky-occlusion PR: repeated review passes, roughly eighteen findings, every one fixed rather than dismissed.
+- Source: one sticky-occlusion PR: six bot passes, roughly eighteen findings, every one fixed rather than dismissed.
 
 ### Contract-test drift claims are cheaply verifiable — run the test first
 
@@ -110,13 +110,13 @@ Append new candidate learnings here during or after babysitting when they look t
 - Example signal: "Contract test omits the pre-fix wait" on a PR whose earlier
   fix commits reworded the pinned passage; the test run on the tip failed on
   exactly the cited assertion.
-- Source: one prose-pinning PR with repeated review passes; the claim was real
-  on a late pass despite every earlier pass being fixed-and-resolved.
+- Source: one prose-pinning PR with eight bot passes; the claim was real on
+  pass 7 despite every earlier pass being fixed-and-resolved.
 
 ### Stale security-review finding already fixed later in the same PR
 
 - Confidence: candidate
-- Skip when: An automated security review (or similar bot pass) claims a missing authz/validation call, and the current PR tip clearly includes that exact gate (with tests), typically added in a later hardening commit after the review ran.
+- Skip when: An agentic security review (or similar) claims a missing authz/validation call, and the current PR tip clearly includes that exact gate (with tests), typically added in a later hardening commit after the review ran.
 - Do not skip when: The cited helper is a no-op for the principal under discussion, the check runs after the side effect it guards, or coverage for the claimed principal is missing.
 - Example signal: A HIGH "missing authorization check" finding while the exact guard is already called before the side effect on the tip.
 - Source: one webhook-endpoint PR whose hardening commit postdated the review run.

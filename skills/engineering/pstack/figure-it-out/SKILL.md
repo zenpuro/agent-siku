@@ -10,7 +10,7 @@ When the task matches no playbook, design one. The deliverable before any code i
 
 ## Start
 
-Open a task list whose first item is to read the Principles section of the **poteto-mode** skill: use your agent's task-list tool if it has one; otherwise keep the list in your reply and update it each phase. Then add the phases below as items.
+Open a task list whose first item is to read the Principles section of the **poteto-mode** skill. Then add the phases below as items.
 
 ## Phase A: Frame
 

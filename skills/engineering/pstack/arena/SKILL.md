@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Arena
 
-Before launching anything, open a task list with one entry per phase (Frame, Fan out, Cross-judge, Pick, Graft, Verify): use your agent's task-list tool if it has one; otherwise keep the list in your reply and update it each phase.
+Open a task list with one entry per phase (Frame, Fan out, Cross-judge, Pick, Graft, Verify) before launching anything.
 
 ## Phase A: Frame
 
@@ -14,18 +14,18 @@ Every candidate gets the same prompt, so the prompt is the contract.
 
 1. State the artifact each candidate is producing.
 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
-3. Pick the runners. If your agent can pick a model per subagent, give candidates different tiers (strongest reasoning vs fast and cheap); otherwise run them all on the session model. Keep at least two runners. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each subagent's reasoning level per the Subagents section of the **poteto-mode** skill.
-4. Give each candidate its own output location (a git worktree where possible, otherwise `/tmp/arena-<run>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
+3. Pick three runners, each on a different vendor's model when the harness can reach more than one, because three runs of one model agree for the wrong reason. Omit the model when the spawn tool has no such field, and say so in the note. Vary the vendor across the seats before you vary the size, and repeat one model only when the work is generation-bound, not judgment-sensitive. Spawn more for multiple design directions. Pick each seat's model and reasoning level per the Subagents section of the **poteto-mode** skill.
+4. Give each candidate its own output location (a git worktree where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
 
 ## Phase B: Fan out
 
-Spawn all N candidates in one message as general-purpose subagents, in the background if your agent supports it, each with the task, the path to the shared grounding, its own output path, and instructions to produce the artifact and a short rationale naming the alternatives it considered and what it rejected.
+Spawn all N subagents in one batch, in the background when the harness offers it, each with the task, the path to the shared grounding, its own output path, and instructions to produce the artifact and a short rationale naming the alternatives it considered and what it rejected.
 
 If a candidate produces no output, proceed with N-1 and note the dropout.
 
 ## Phase C: Cross-judge
 
-After all Phase B candidates complete, spawn one read-only judge subagent (tell it not to edit files). If your agent can pick a model per subagent, the judge is never from the parent's vendor, so use a different vendor's model. If you do not know the parent's model or cannot pick one, run the judge on the session model and say that the vendor check did not run, or skip the judge and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
+After all Phase B candidates complete, spawn one judge restricted to reading, from a vendor other than the parent's. Take the first model the harness offers from another vendor. When the harness offers only the parent's vendor, run the judge on that model and say that the vendor check did not run. If the spawn tool refuses the model, try the next other-vendor model, then skip the judge and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
 
 ## Phase D: Pick a base
 
