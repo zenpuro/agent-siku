@@ -1,6 +1,8 @@
 ---
 name: how-to
-description: Coach a non-technical beginner from "how do I do X with AI" to a finished result they built with their own hands. Use when the user names a goal to reach with an AI assistant and wants to be walked there ("how do I", "walk me through", "teach me to"), or types /how-to.
+description: Coach a non-technical beginner from "how do I do X with AI" to a finished result they built with their own hands.
+disable-model-invocation: true
+argument-hint: "What do you want to get done?"
 ---
 
 # How-to
