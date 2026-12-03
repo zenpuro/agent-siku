@@ -1,9 +1,1 @@
-.agents
-.claude
-AGENTS.md
-
-# siku cli
-cli/dist/
-cli/node_modules/
-cli/tasks/
-cli/SPEC.md
+archive
