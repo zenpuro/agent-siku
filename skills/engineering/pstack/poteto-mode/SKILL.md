@@ -28,7 +28,7 @@ The remaining triggers live only here:
 
 ## Principles
 
-Read the leaf skill in full for any principle you apply. Each entry names when it applies. Each leaf is the **principle-<title>** skill, with the title in kebab case, hyphens kept and other punctuation dropped, unless the entry gives its name.
+Read the leaf skill in full for any principle you apply. Each entry names when it applies. Each leaf is the `principle-<title>` skill, with the title in kebab case, hyphens kept and other punctuation dropped, unless the entry gives its name.
 
 **Core**
 
@@ -87,9 +87,9 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Kickoff shape.** The first line is the `worker.md` kickoff from the triggers above. Then the goal, the task, the bar, and file pointers, never inlined context. Spawn in the background when the harness offers it, because you keep working while it runs. Never pass a field or a value the spawn tool rejects, and stop using any one it refused once. Skip every field the harness does not have.
 
-**Model choice.** Start from the session model. Pass a model or a reasoning level only when the spawn tool accepts one. Give the hardest and subtlest work the strongest model the harness offers, and keep a panel seat on the model its skill names. Put routine mechanical edits, polling, and result packing on a cheaper model. Verification runs on the same class as those routine edits, because a verifier that cannot run the checks is no verifier. When the tool refuses a model, never pass it again. Fall back to the calling skill's fallback, then the closest model of the same family, then omit `model`, and say so.
+**Model per role.** Give every spawn an explicit model for its role, when the spawn tool accepts one. The defaults are the role table in step 5 of the **setup-pstack** skill. `/setup-pstack` writes `docs/agents/pstack-models.md`, reached through the `AGENTS.md` pointer; read it before the first spawn of a session. Its per-role lines override those defaults and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line, or a missing file, keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent chat model: omit the model override. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`.
 
-**Panels seat different vendors.** `arena`, `interrogate`, and the final audit in `show-me-your-work` want a judge from a different vendor than the parent. Fill each seat the skill names from a vendor the harness can reach. When only one vendor is reachable, run each seat in a fresh context on that model and say that the vendor check did not run.
+**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to `xhigh`, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work, on the ladder `xhigh` > `high` > `medium` > `low`. No role runs above `xhigh`. Verification always runs on the `swarm workers` model. When the spawn tool refuses a model, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid model of the same family, then omit the model override. Say so.
 
 You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
 

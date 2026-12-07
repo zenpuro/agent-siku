@@ -97,7 +97,7 @@ continue
 keep going until done
 ```
 
-Short works because the playbook holds the structure. To keep `/poteto-mode` in context on every turn, put one line in `AGENTS.md` or `CLAUDE.md` that tells the agent to read the skill's `SKILL.md` before a task. Then every task matches a playbook without you typing it. Your words carry the intent, and the skill carries the rigor.
+Short works because the playbook holds the structure. To keep `/poteto-mode` in context on every turn, put one line in `AGENTS.md` that tells the agent to read the skill's `SKILL.md` before a task. Then every task matches a playbook without you typing it. Your words carry the intent, and the skill carries the rigor.
 
 ## Switch tasks with "new task"
 

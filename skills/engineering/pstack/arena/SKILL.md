@@ -14,7 +14,7 @@ Every candidate gets the same prompt, so the prompt is the contract.
 
 1. State the artifact each candidate is producing.
 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
-3. Pick three runners, each on a different vendor's model when the harness can reach more than one, because three runs of one model agree for the wrong reason. Omit the model when the spawn tool has no such field, and say so in the note. Vary the vendor across the seats before you vary the size, and repeat one model only when the work is generation-bound, not judgment-sensitive. Spawn more for multiple design directions. Pick each seat's model and reasoning level per the Subagents section of the **poteto-mode** skill.
+3. Pick the runners from the `arena runners` line in `docs/agents/pstack-models.md`, reached through the `AGENTS.md` pointer. An `auto` or `inherit-parent` entry runs on the parent chat model: omit the model override. When the spawn tool refuses a model, use the nearest valid model of the same family or drop the seat, keep at least two runners, and say so. Families go by model name: `fable` is its own family, the other Claude models (`opus`, `sonnet`, `haiku`) are one family, and any other model's family is its name before the first hyphen, so `glm-5.4` is `glm`. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each subagent's reasoning level per the Subagents section of the **poteto-mode** skill.
 4. Give each candidate its own output location (a git worktree where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
 
 ## Phase B: Fan out
@@ -25,7 +25,7 @@ If a candidate produces no output, proceed with N-1 and note the dropout.
 
 ## Phase C: Cross-judge
 
-After all Phase B candidates complete, spawn one judge restricted to reading, from a vendor other than the parent's. Take the first model the harness offers from another vendor. When the harness offers only the parent's vendor, run the judge on that model and say that the vendor check did not run. If the spawn tool refuses the model, try the next other-vendor model, then skip the judge and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
+After all Phase B candidates complete, spawn one judge restricted to reading from the `arena cross-judge pool` line in `docs/agents/pstack-models.md`. The judge is never from the parent's vendor, and Fable counts as Claude for that check, so use the first entry from another vendor. An `auto` or `inherit-parent` entry is the parent model and never judges. If you do not know the parent's model, use the first real model and say that the vendor check did not run. When the spawn tool refuses a model, use the nearest valid model of the same family, then the next entry, or skip the judge, and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
 
 ## Phase D: Pick a base
 

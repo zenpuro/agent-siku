@@ -16,6 +16,7 @@ This file maps questions to the skills and guide pages that hold the answers. Th
 
 Infer the need from the message and the conversation. A named situation, such as "which skill reviews a PR?", goes straight to its section. If the need is still unclear, ask one multiple-choice question with these options, then answer only the section they pick:
 
+- Get set up
 - Start a task with `/poteto-mode`
 - Pick a skill for a situation
 - Fix a run that went wrong
@@ -26,6 +27,17 @@ Check the state that changes the answer, and mention it only when it does:
 - No `verify-*` skill or other app harness in the project means agents have no scripted way to drive the app. Mention `/create-verification-skill` when the question is about proving a change works.
 - No formal verification skill in the project means no property is checked past what tests reach. Mention `/create-formal-verification-skill` when the question is about a race, an invariant, or another case tests rarely hit. When one exists and the code it covers changed after the commit it records as last in sync, mention `/maintain-formal-verification-skill` if the question touches that code.
 
+## Get set up
+
+1. Run [`/setup-pstack`](../setup-pstack/SKILL.md). It asks for a reasoning budget, maps a model to each role, and writes `docs/agents/pstack-models.md` plus a context pointer in `AGENTS.md`, so agents read it before they spawn. Then it offers once each to generate a verification skill and a formal verification skill for the project, unless the project already has one.
+2. Start a real task with `/poteto-mode`, a goal, and a check that can pass or fail.
+
+Installing the bundle changes nothing until the user invokes a skill. Offer to word their first prompt with them, per [`references/prompting.md`](references/prompting.md).
+
+If cost is the worry, say where the tokens go and how to spend fewer. pstack spends extra tokens on subagents and review panels. Rerun `/setup-pstack` and pick a smaller budget or cheaper models. A role set to `auto` or `inherit-parent` runs on the chat's model, which saves tokens when the chat runs on a cheaper model. A shorter panel list runs fewer subagents, one for each entry. Save `/poteto-mode` for work that needs rigor.
+
+The skills use the Agent Skills format, so any harness that reads it can run them. A workflow skill spawns subagents and picks per-role models only as far as the harness's spawn tool allows; it skips a field or feature the harness does not have and says so.
+
 ## Start a task with `/poteto-mode`
 
 `/poteto-mode` matches the task to a playbook, copies the playbook's steps into the task list, and runs the other skills as the steps need them. A good prompt states the goal and how to tell it's done. It doesn't list skills, because a hand-written sequence tends to drop or reorder steps the playbook would keep. Read [`references/prompting.md`](references/prompting.md) before you help word one. [Guide page 1](references/guide/01-poteto-mode.md) has examples.
@@ -33,7 +45,7 @@ Check the state that changes the answer, and mention it only when it does:
 Whether `/poteto-mode` stays on depends on how the user starts it:
 
 - Invoking it once attaches the skill to one message. It fades as the chat moves on.
-- One line in `AGENTS.md` or `CLAUDE.md`, telling the agent to read the skill before a task, keeps it in context every turn and out of casual turns.
+- One line in `AGENTS.md` telling the agent to read the skill before a task, keeps it in context every turn and out of casual turns.
 
 Without that line, start each new task with `/poteto-mode`. Mid-chat, "new task" makes the mode match a fresh playbook. `/poteto-mode` already gives its playbook steps the style that skill's Subagents section sets. To get the same style from a subagent of your own, paste that section's delegate brief into its kickoff.
 
@@ -75,6 +87,7 @@ The default answer is `/poteto-mode`, which runs most of the others when its ste
 | Turn their own working habits into a personal mode skill | [`/automate-me`](../automate-me/SKILL.md) |
 | Turn what a finished task taught into skill edits | [`/reflect`](../reflect/SKILL.md) |
 | Stop agents from repeating the same mistakes in this repo | [`/correct`](../correct/SKILL.md) |
+| Audit agent-facing prose, replace enforceable rules with code and checks, and prune the rest by blinded ablation | [`/no-prose`](../no-prose/SKILL.md) |
 | Find their way around pstack | `/poteto-help` |
 
 If a skill directory next to this one is missing from the table, read its frontmatter and route by its description. The `principle-*` directories are covered under principles below.
@@ -86,6 +99,7 @@ Close calls:
 - `/interrogate` reviews the diff. `/blast-radius` looks for breakage outside the diff and proves the one fact that makes the change safe.
 - `/recall` rebuilds context across recent chats. `/ketchup` covers only this chat since the user's last message. Resuming one specific chat or branch is the Session pickup playbook.
 - `/figure-it-out` designs one rigorous run. The Autonomous run playbook drives one task to a finish condition.
+- `/correct` starts from recurring agent mistakes and encodes fixes. `/no-prose` audits existing docs, rules, and skills top-down and deletes prose that fails blinded ablation.
 
 Also in this bundle:
 

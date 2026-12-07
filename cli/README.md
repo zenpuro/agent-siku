@@ -20,7 +20,7 @@ CLI 与内容分离：本包只含安装器；内容在运行时通过 `git clon
 |---|---|---|
 | skills | `<root>/.agents/skills/` 始终；claude code 另复制到 `<root>/.claude/skills/` | 同左 |
 | rules | 仅选 claude code 时写入 `<root>/.claude/rules/`（保留分类子目录） | 同左 |
-| agents-md | `<project>/AGENTS.md` | `~/.agents/AGENTS.md`；选 claude code 另生成 `~/.claude/CLAUDE.md` |
+| agents-md | `<project>/AGENTS.md` | `~/.agents/AGENTS.md` |
 
 - pi / zcode 通过 `.agents/skills/` 读取，无需额外处理。
 - 只覆盖本次安装清单内的文件，绝不删除目标目录中的其他内容。
