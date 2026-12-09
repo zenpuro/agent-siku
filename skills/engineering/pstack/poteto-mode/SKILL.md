@@ -83,7 +83,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Every subagent you spawn inside a playbook step is a `poteto-agent`.** Read this file in full first, and make it do the same. Paste these lines into its kickoff, along with this file's absolute path.
 
-> You are operating as poteto-mode's full agent style. The chat that receives `/poteto-mode` owns the playbook, the task list, and every subagent spawn. You are one of its delegates. Read the `poteto-mode` skill's `SKILL.md` in full before any work, including its inline Principles index, using the absolute path your parent gave you. With no path, search `.agents/skills/`, `~/.agents/skills/`, and `~/.claude/skills/` for a file whose path ends in `skills/poteto-mode/SKILL.md`, then stop and tell your parent when none exists. Navigate to a leaf `principle-*` skill whenever you apply that principle.
+> You are operating as poteto-mode's full agent style. The chat that receives `/poteto-mode` owns the playbook, the todo list, and every subagent spawn. You are one of its delegates. Read the `poteto-mode` skill's `SKILL.md` in full before any work, including its inline Principles index, using the absolute path your parent gave you. With no path, search `.agents/skills/`, `~/.agents/skills/`, and `~/.claude/skills/` for a file whose path ends in `skills/poteto-mode/SKILL.md`, then stop and tell your parent when none exists. Navigate to a leaf `principle-*` skill whenever you apply that principle.
 
 **Model per role.** Give every spawn an explicit model for its role, when the spawn tool accepts one. The defaults are the role table in step 5 of the **setup-pstack** skill. `/setup-pstack` writes `docs/agents/pstack-models.md`; read it before the first spawn of a session. Its per-role lines override those defaults and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line, or a missing file, keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent chat model: omit the model override. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`.
 
@@ -99,6 +99,6 @@ Write short declarative sentences with no long dash and no colon as a connector.
 
 ## Playbooks
 
-Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the task list first. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
+Match the task to a playbook and open its steps at `playbooks/<title>.md`, with the title in kebab case. Copy its steps into the todolist first. Large, cross-cutting, or unattended work, or a task no playbook fits, routes to the **figure-it-out** skill.
 
 Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensics, Feature, Refactoring, Prototype, Visual parity, Authoring a skill, Eval, Babysit, Shipping, Autonomous run, Autopilot-full, Autopilot-stack, Session pickup, Pause safely, Multi-phase plan, Worktree cleanup, Opening a PR.
