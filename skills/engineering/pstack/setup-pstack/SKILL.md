@@ -10,7 +10,7 @@ Write pstack's per-role model configuration, which sets pstack's model per role.
 
 ## Configuration file
 
-The configuration file is `docs/agents/pstack-models.md` in the project root, the same in every harness. Agents reach it through a context pointer in the project's `AGENTS.md`, which step 5 writes. If the file or a role's line is missing, use the skill default for that role.
+The configuration file is `docs/agents/pstack-models.md` in the project root, the same in every harness. Agents reach it through a context pointer in the project's `AGENTS.md`, which step 5 writes. It is a Markdown table with one row per role and one column per harness: `default` for every harness, `claude-code` for Claude Code. Claude Code reads the `claude-code` column; every other harness reads the `default` column. If the file, the row, or this harness's cell is missing or empty, use the skill default for that role.
 
 ## Steps
 
@@ -20,7 +20,7 @@ Enumerate the models and effort levels you can pass to a subagent in this sessio
 
 ### 2. Load current state
 
-The default role-to-model mapping is the configuration shape shown in step 5 below. If the configuration file already exists, read it and treat its `# budget` line and its role values as the current choices. Otherwise start from those defaults. A line whose role is not in step 5, such as `hardest tasks`, `architect runners`, `reflect tooling`, or `why investigators`, is from a retired role. Drop it and tell the user which lines you dropped. Every other value is the user's choice and stays.
+The default role-to-model mapping is the configuration shape shown in step 5 below. If the configuration file already exists, read it and treat its budget and this harness's cells as the current choices; the other harness's cells are preserved verbatim for step 5 to write back. Otherwise start from those defaults. A row whose role is not in step 5, such as `hardest tasks`, `architect runners`, `reflect tooling`, or `why investigators`, is from a retired role. Drop the row and tell the user which rows you dropped. Every other value is the user's choice and stays.
 
 ### 3. Budget, map, and confirm
 
@@ -30,33 +30,36 @@ The default role-to-model mapping is the configuration shape shown in step 5 bel
 - `medium — high reasoning`
 - `small — medium reasoning`
 
-**(b) Apply it.** Build the working table from the skill defaults, and on a re-run keep any role the user changed by model, list, or alias (`inherit-parent`, `auto`). Families are the ones Phase A of the **arena** skill defines, so Fable is its own family. Each role has a target effort, which is its default's effort moved by the budget. `large` keeps it, `medium` lowers it one step, and `small` lowers it two steps, on the ladder `xhigh` > `high` > `medium` > `low`. No role runs above `xhigh`, and a target at the bottom of the ladder stays there. Most defaults are at `xhigh`, and each budget label names where those land. Set the effort token (the last token) of every real model in the role, panel entries included, to the role's target. If the result is not a detected model, use the same family's detected model with the highest effort at or below the target, else mark the role as needing a choice. `inherit-parent` and `auto` do not change. So `medium` turns `opus xhigh` into `opus high`, and `small` turns it into `opus medium`.
+**(b) Apply it.** Build the working table for this harness from the skill defaults, and on a re-run keep any role the user changed by model, list, or alias (`inherit-parent`, `auto`). Families are the ones Phase A of the **arena** skill defines, so Fable is its own family. Each role has a target effort, which is its default's effort moved by the budget. `large` keeps it, `medium` lowers it one step, and `small` lowers it two steps, on the ladder `xhigh` > `high` > `medium` > `low`. No role runs above `xhigh`, and a target at the bottom of the ladder stays there. Most defaults are at `xhigh`, and each budget label names where those land. Set the effort token (the last token) of every real model in the role, panel entries included, to the role's target. If the result is not a detected model, use the same family's detected model with the highest effort at or below the target, else mark the role as needing a choice. `inherit-parent` and `auto` do not change. So `medium` turns `opus xhigh` into `opus high`, and `small` turns it into `opus medium`.
 
-**(c) Show the roles and confirm.** Show every role with its model, marking any real model not in the detected set as needing a choice. Also list each line step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models at `xhigh` or below plus `inherit-parent` and `auto` (both mean: this role runs on the parent chat model) as the options. Prefer the harness's question tool over free text. For panel roles (arena runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena runs one judge. It tries only values from a vendor other than the parent's, in list order, so order it by preference. Fable and the other Claude models are one vendor. An `inherit-parent` or `auto` value never judges. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm.
+**(c) Show the roles and confirm.** Show every role with its model, marking any real model not in the detected set as needing a choice. Also list each row step 2 dropped. Ask whether to accept as-is or change specific roles, offering the detected models at `xhigh` or below plus `inherit-parent` and `auto` (both mean: this role runs on the parent chat model) as the options. Prefer the harness's question tool over free text. For panel roles (arena runners, interrogate reviewers) the value is a list, and one subagent runs per entry, alias entries included, so the list length sets the count. `arena cross-judge pool` is also a list, but Arena runs one judge. It tries only values from a vendor other than the parent's, in list order, so order it by preference. Fable and the other Claude models are one vendor. An `inherit-parent` or `auto` value never judges. `swarm workers` is the default model for every worker unless a race or comparison assigns another model per arm.
 
 ### 4. Validate
 
-Every real model written must be in the detected set and at `xhigh` or below. `inherit-parent` and `auto` always pass. If a chosen real model is not available, stop and ask again.
+Every real model in this harness's cells must be in the detected set and at `xhigh` or below; the other harness's preserved cells pass through as-is. `inherit-parent` and `auto` always pass. If a chosen real model is not available, stop and ask again.
 
 ### 5. Write the configuration
 
-Write `docs/agents/pstack-models.md`, with no frontmatter: the comment lines, a `# budget` line with the chosen label and the effort that label names, and one line per role, using the same labels poteto-mode uses. Overwrite the whole file so re-runs stay idempotent.
+Write `docs/agents/pstack-models.md`, with no frontmatter: a heading, an intro paragraph stating the budget (the chosen label and the effort that label names) and the reading rules, and a Markdown table with one row per role and the columns `role`, `default`, `claude-code`, using the same labels poteto-mode uses. In Claude Code write the `claude-code` cells; in every other harness write the `default` cells. Copy the other harness's cells verbatim; a harness with no values yet leaves its cells empty. Overwrite the whole file so re-runs stay idempotent.
 
 Then check the project's `AGENTS.md` for a context pointer to this file. If missing, add one line naming the file and its trigger: read `docs/agents/pstack-models.md` before spawning any pstack subagent or choosing a role's model. Keep an existing pointer as-is. Shape:
 
 ```
-# pstack model configuration. One line per role. Delete a line to fall back to the skill default.
-# `inherit-parent` or `auto` as a value: the role runs on the parent chat model (spawn the subagent without a model override). Alias entries in a panel list still count toward its fan-out.
-# budget: large (xhigh)
-feature, refactoring: opus xhigh
-bug-fix: opus xhigh
-perf-issue: opus xhigh
-hillclimb: opus xhigh
-judgment and prose: opus xhigh
-arena runners: fable high, opus high, inherit-parent
-arena cross-judge pool: opus high, inherit-parent
-swarm workers: opus high
-interrogate reviewers: fable high, opus high, inherit-parent
+# pstack model configuration
+
+Budget: large (xhigh). Claude Code reads the `claude-code` column; every other harness reads the `default` column. An empty cell falls back to the skill default. `inherit-parent` or `auto`: the role runs on the parent chat model (spawn the subagent without a model override); alias entries in a panel list still count toward its fan-out.
+
+| role | default | claude-code |
+| --- | --- | --- |
+| feature, refactoring | qwen4-max xhigh | opus xhigh |
+| bug-fix | qwen4-max xhigh | opus xhigh |
+| perf-issue | qwen4-max xhigh | opus xhigh |
+| hillclimb | qwen4-max xhigh | opus xhigh |
+| judgment and prose | qwen4-max xhigh | opus xhigh |
+| arena runners | glm-5.4 high, qwen4-max high, inherit-parent | fable high, opus high, inherit-parent |
+| arena cross-judge pool | glm-5.4 high, inherit-parent | opus high, inherit-parent |
+| swarm workers | qwen4-max high | opus high |
+| interrogate reviewers | glm-5.4 high, qwen4-max high, inherit-parent | fable high, opus high, inherit-parent |
 ```
 
 ### 6. Confirm
